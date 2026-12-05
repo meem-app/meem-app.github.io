@@ -188,6 +188,7 @@ a:focus-visible{outline:2px solid var(--a);outline-offset:3px;border-radius:8px}
 .day .in2{background:var(--sheet);border-color:var(--at)}.day .phone.cbox:not(.full){border-color:var(--at)}.day .shade{background:linear-gradient(transparent,var(--s3))}.day .hot circle{fill:var(--sheet);stroke:var(--at)}.day .hot path{stroke:var(--at)}.day .tip{border-color:var(--at);background:#ffffff8c}
 .day .d,.day .foot,.day .get{border-top-color:#0000001f}.day .d .wait{border-color:#00000040}.day .free span:before{background:var(--at)}.day .logo rect{stroke:var(--at)}.day .logo g path:last-child{fill:var(--at)}
 .day .get .main{display:flex}
+.seebox p{background:none;padding:0;font-size:17px}.seebox .by{display:grid;grid-template-columns:1fr;gap:10px}.seebox .by button{grid-column:1/-1;display:grid;place-items:center;min-height:56px;padding:0 16px;border:1.5px solid var(--a);border-radius:12px;font:700 18px/1.3 var(--f)}
 </style>
 </head>
 <body class="man">
@@ -670,11 +671,12 @@ const big=bigCity($('.pad'),{fade:1,look:()=>document.body.classList.contains('m
 const toDevs=e=>{e.preventDefault();const h=e.currentTarget.getAttribute('href');$('.out').click();setTimeout(()=>see(h),350)};
 const bigOn=(on,i)=>{run++;hide();document.body.classList.toggle('in',on);if(on)big.show(i);else{big.hide();setTimeout(show,700)}};
 $('.pad').addEventListener('click',e=>{if(e.target.closest('.back'))$('.out').click()});
+const seen=()=>{try{return localStorage.getItem('citySeen')==='1'}catch{return true}},mark=()=>{try{localStorage.setItem('citySeen','1')}catch{}};
 /* ---- in and out of the city; the phone's back button comes out too ---- */
 const full=on=>{const r=hole.getBoundingClientRect(),y=sc.scrollTop/sc.clientWidth;run++;hide();if(!on)box.classList.remove('open');box.classList.toggle('full',on);document.body.classList.toggle('in',on);sc.scrollTop=on?y*sc.clientWidth:homeY(now);sc.dispatchEvent(new Event('scroll'));
  if(on){const o=box.getBoundingClientRect();if(!calm)box.animate([{clipPath:`inset(${Math.max(0,r.top-o.top)}px ${Math.max(0,o.right-r.right)}px ${Math.max(0,o.bottom-r.bottom)}px ${Math.max(0,r.left-o.left)}px round 190px 190px 16px 16px)`},{clipPath:'inset(0 round 0)'}],{duration:300,easing:'cubic-bezier(.3,.8,.3,1)'})}else setTimeout(show,700)};
 const leave=()=>big.on?bigOn(false):full(false);
-const enter=i=>{roomy()?bigOn(true,i):full(true);try{history.pushState({city:1},'')}catch{}};
+const enter=i=>{mark();roomy()?bigOn(true,i):full(true);try{history.pushState({city:1},'')}catch{}};
 box.addEventListener('click',e=>{if(isFull())return;const d=e.target.closest('[data-i]');if(d){now=+d.dataset.i;enter(now);if(big.on)e.stopPropagation();return}e.stopPropagation();const card=e.target.closest('.peek'),i=now;enter(card?i:-1);if(card&&!big.on)box.querySelector(`.lb[data-i="${i}"]`).click()},true);
 $('.out').onclick=()=>{if(history.state?.city)history.back();else leave()};
 addEventListener('popstate',()=>{if(isFull()&&!history.state?.city)leave()});
@@ -689,6 +691,17 @@ new IntersectionObserver(e=>{near=e[0].isIntersecting},{threshold:.25}).observe(
 addEventListener('resize',()=>{if(big.on&&!roomy()){big.hide();full(true);return}if(!isFull()){sc.scrollTop=homeY(now)}});
 let ga=.75;const spin=()=>$$('.pl:not(.off) .land').forEach(l=>l.setAttribute('d',globe(ga,43)));$$('.land').forEach(l=>l.setAttribute('d',globe(ga,43)));$$('.flip').forEach(g=>g.style.display='none');if(!calm){requestAnimationFrame(flips);setInterval(()=>{if(!document.hidden){ga-=.018;spin()}},90)}
 sc.scrollTop=homeY(0);setTimeout(show,900);
+/* ---- first time on this browser, a download button asks to see the city first (owner 2026-12-05) ----
+   Only Android and iPhone (in a store). Seen = entered the city, «اعرض المدينة», or closed the box.
+   «حمّل ميم» from the box does the download and is NOT seen: a later visit asks again. Once per page open. */
+let asked=false,pass=false;
+const isGet=t=>t.closest('a[href$=".apk"],a[href="#android"],#android>summary,a[href^="https://apps.apple.com"]');
+addEventListener('click',e=>{if(pass||asked||seen())return;const a=isGet(e.target);if(!a||a.closest('.cbox,.pad,dialog'))return;e.preventDefault();e.stopImmediatePropagation();asked=true;first(a)},true);
+const first=a=>{const d=document.createElement('dialog');d.dir='rtl';d.className='shbox seebox '+(document.body.classList.contains('woman')?'woman':'man');d.setAttribute('aria-label','تعرّف على ميم قبل التحميل');
+ d.innerHTML=`<h3 tabindex="-1" autofocus>تعرّف على ميم قبل التحميل<button class="no" aria-label="إغلاق">×</button></h3><p>في «مدينة ميم» ترى كل ما في التطبيق: كل مكان فيها قسم، تضغط عليه فتظهر لك ميزاته.</p><div class="by"><button class="wa see">اعرض المدينة</button><button class="cp one dl">حمّل ميم الآن</button></div>`;
+ document.body.append(d);let got=false;d.addEventListener('keydown',e=>e.stopPropagation());
+ d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.no'))d.close();else if(e.target.closest('.see')){d.close();enter(-1)}else if(e.target.closest('.dl')){got=true;d.close();pass=true;a.click();pass=false}});
+ d.addEventListener('close',()=>{if(!got)mark();d.remove()});d.showModal()};
 </script>
 </body>
 </html>
